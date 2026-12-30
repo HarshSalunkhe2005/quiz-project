@@ -1,3 +1,10 @@
-# The quiz now runs on Vercel. This keeps Netlify from building it.
+# The quiz runs on Vercel. Netlify only forwards the old address, quizairg.netlify.app.
 [build]
-  ignore = "exit 0"
+  command = "echo 'Nothing to build'"
+  publish = "public"
+
+[[redirects]]
+  from = "/*"
+  to = "https://quizairg.vercel.app/:splat"
+  status = 302
+  force = true

@@ -8,7 +8,7 @@ const FINISH_MINUTES = 30; // Someone who joined just before closing may still f
 /** The quiz that is open now or opens next, without its questions. */
 export async function getQuiz() {
   const [quiz] = await query(
-    `select id::int, title, opens_at as "opensAt", closes_at as "closesAt", one_per_device as "onePerDevice"
+    `select id::int, opens_at as "opensAt", closes_at as "closesAt", one_per_device as "onePerDevice"
      from quizzes where published and closes_at > now() order by opens_at limit 1`,
   );
   const [{ ended }] = await query(

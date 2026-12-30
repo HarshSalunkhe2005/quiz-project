@@ -48,7 +48,7 @@ test('a student plays, and the page is never sent a correct answer', async () =>
   seen.push((await answer(first.body.token, 1, 1, 0)).body);
   const last = await answer(first.body.token, 2, 0, 0);
   assert.deepEqual(last.body, { finished: true, name: 'Riya Patil', score: 20, outOf: 30 });
-  assert.doesNotMatch(JSON.stringify(seen), /correct/);
+  assert.doesNotMatch(JSON.stringify(seen), /correct|Week 1/);
   const { body: { results } } = await asAdmin('GET', `admin/quizzes/${id}/results`);
   assert.equal(results[0].score, 20);
   assert.equal(results[0].totalMs, 2000);
