@@ -1,0 +1,63 @@
+.admin-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(16px, 4vw, 48px); background: var(--track); color: #fff; }
+.admin-bar h1 { padding-top: 0.14em; font-size: 2.25rem; }
+.btn-on-track { border-color: #fff; background: transparent; color: #fff; }
+.btn-on-track:hover:not(:disabled) { background: #fff; color: var(--track-dark); }
+.btn-on-track:focus-visible { outline-color: #fff; }
+
+.admin-body { display: grid; gap: 24px; max-width: 1200px; padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 48px); margin: 0 auto; }
+.admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.totals { display: flex; align-items: flex-end; gap: clamp(24px, 6vw, 72px); }
+.totals div { display: flex; flex-direction: column-reverse; }
+.totals dt { color: var(--muted); }
+.totals dd { font: 600 3.25rem/0.9 var(--display); font-variant-numeric: tabular-nums; }
+.totals div:first-child dd { font-size: 6rem; }
+
+.settings { border-block: 2px solid var(--border); }
+.settings summary { min-height: 52px; padding: 12px 0; font-weight: 600; cursor: pointer; }
+.settings summary:hover { color: var(--track-dark); }
+.settings summary:active { transform: translateY(1px); }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: end; gap: 20px 28px; padding: 8px 0 12px; }
+.settings > p { min-height: 1.55em; }
+
+.switch { grid-template-columns: auto 1fr; align-items: center; gap: 14px; min-height: 52px; font-weight: 400; cursor: pointer; }
+.switch input { width: 26px; height: 26px; margin: 0; accent-color: var(--track); cursor: pointer; }
+.switch span { line-height: 1.35; color: var(--muted); }
+.switch b { display: block; color: var(--ink); font-weight: 600; }
+
+.board { width: 100%; border-collapse: collapse; background: var(--raised); font-variant-numeric: tabular-nums; }
+.board[aria-busy='true'] { opacity: 0.6; }
+.board th { position: sticky; top: 0; padding: 10px 16px; background: var(--ink); color: #fff; font-weight: 600; text-align: left; white-space: nowrap; }
+.board td { padding: 12px 16px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.board tbody tr:hover { background: var(--surface); }
+.board-name { font-weight: 600; }
+.board-score { font-weight: 700; }
+.board th:nth-child(n + 5), .board-score, .board-time { text-align: right; }
+.board th:first-child, .board-rank { width: 5ch; text-align: right; }
+.board tr:nth-child(-n + 3) .board-rank { color: var(--track); font-weight: 700; }
+.empty { padding: 40px 0; font-size: 1.25rem; }
+
+.dialog { width: min(480px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: var(--radius); color: var(--ink); }
+.dialog::backdrop { background: rgb(27 35 51 / 0.65); }
+.dialog p { margin: 14px 0 24px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* On a phone each row becomes rank, name and score, with the details underneath. */
+@media (max-width: 640px) {
+  .admin-actions { width: 100%; }
+  .admin-actions .btn { flex: 1; padding-inline: 10px; }
+  .board thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .board, .board tbody { display: block; }
+  .board tr { display: grid; grid-template: 'rank name score' 'rank class time' 'rank school school' / 2.5ch 1fr auto; gap: 0 14px; padding: 12px; border-bottom: 1px solid var(--border); }
+  .board td { padding: 0; border: 0; }
+  .board td.board-rank { grid-area: rank; width: auto; text-align: left; }
+  .board-name { grid-area: name; }
+  .board-score { grid-area: score; font-size: 1.375rem; line-height: 1.2; }
+  .board-class { grid-area: class; }
+  .board-class::after { content: ' Grade'; }
+  .board-time { grid-area: time; }
+  .board-time::after { content: ' s'; }
+  .board-school { grid-area: school; }
+  .board-class, .board-time, .board-school { color: var(--muted); font-size: 1rem; }
+}

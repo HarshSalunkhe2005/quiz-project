@@ -5,27 +5,43 @@
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
 
-A high-performance, secure quiz web application built with React and Vite. It leverages Supabase as its backend database and is designed to be hosted on Netlify. The application includes advanced security and anti-cheat mechanisms to ensure fair participation.
+A timed quiz for school students, played in a fixed window. Built with React and Vite, stored in Supabase, hosted on Netlify.
 
-## Key Features
+Students enter their name, class and school, read the rules in English, Hindi or Marathi, and answer each question against a 15-second clock. Admins sign in at `/admin` to see the leaderboard, export it to Excel and change the schedule.
 
-### Advanced Anti-Cheat Security
-- **VPN & Timezone Change Detection**: Automatically detects and prevents users from manipulating their geographic location or system time to bypass geographical or time-based quiz constraints.
-- **Anti-Refresh Guard**: Prevents users from resetting their quiz state or timer by simply refreshing the browser window. State is strictly managed to enforce continuous attempts.
-- **Multi-Participation Guard**: Strictly limits participation to a single attempt per user, utilizing database-level constraints and session verification.
+## Fair play
+
+- **Schedule**: the quiz only opens between the start and end time, on the sprint date if one is set. The time comes from the web server, not from the student's device.
+- **India only**: the device clock must be on Indian Standard Time.
+- **Refresh**: a refresh returns to the same question with the same clock.
+- **One attempt**: Double Guard blocks a repeated name, class and school. Anti-Refresh allows one attempt a day on each device.
+- **Limits**: the questions, answers and score are handled in the browser, so a determined student could still send a false score.
+
+## Code
+
+| Folder | What is in it |
+|---|---|
+| `src/player` | The screens a student sees |
+| `src/admin` | Sign-in, leaderboard and settings, loaded only at `/admin` |
+| `src/components` | Parts shared by both |
+| `src/lib` | Schedule, clock, attempt and database calls, with no React in them |
+| `src/data` | Questions and instructions |
+| `supabase/security.sql` | Who may read and change what |
+
+To change the quiz, edit `src/data/questions.json` and run `npm test`, which checks that every answer matches one of its options.
 
 ## Tech Stack
 
 - **Frontend**: React 18, Vite
 - **Backend & Database**: Supabase (PostgreSQL)
-- **Data Export**: XLSX (for spreadsheet generation/parsing)
+- **Data Export**: XLSX
 - **Hosting Target**: Netlify
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v18 or higher recommended)
+- Node.js 22 or newer
 - A Supabase project with your database schema configured
 
 ### Installation
@@ -55,6 +71,12 @@ A high-performance, secure quiz web application built with React and Vite. It le
    ```bash
    npm run dev
    ```
+
+### Tests
+
+```bash
+npm test
+```
 
 ### Building for Production
 
