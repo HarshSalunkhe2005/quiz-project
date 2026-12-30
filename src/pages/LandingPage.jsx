@@ -23,18 +23,11 @@ const LandingPage = ({ onStart }) => {
         .single();
 
       if (settings?.value === 'true') {
-        const cleanName = name.trim().toLowerCase();
-        const cleanClass = studentClass.toLowerCase();
-        const cleanSchool = school.trim().toLowerCase();
+        const { data: hasPlayed } = await supabase.rpc('has_played', {
+          p_name: name, p_class: studentClass, p_school: school
+        });
 
-        const { data: existing } = await supabase
-          .from('quiz_results')
-          .select('id')
-          .ilike('name', cleanName)
-          .ilike('class', cleanClass)
-          .ilike('school', cleanSchool);
-
-        if (existing && existing.length > 0) {
+        if (hasPlayed) {
           alert("⚠️ This Name + Class + School combination has already submitted a score today.");
           setIsChecking(false);
           return;

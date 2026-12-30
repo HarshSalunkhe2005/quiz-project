@@ -47,7 +47,11 @@ A high-performance, secure quiz web application built with React and Vite. It le
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 
-4. Start the development server:
+4. Set up the database rules: run `supabase/security.sql` in the Supabase SQL Editor. Players can then only read the settings and submit a result.
+
+5. Add an admin: create the user under **Authentication > Users**, then run the last line of `supabase/security.sql` with their email. Admins sign in at `/admin`.
+
+6. Start the development server:
    ```bash
    npm run dev
    ```

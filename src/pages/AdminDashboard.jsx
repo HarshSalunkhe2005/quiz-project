@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import * as XLSX from 'xlsx';
 
-const AdminDashboard = () => {
+const AdminDashboard = ({ onExit }) => {
   const [results, setResults] = useState([]);
   const [totalParticipants, setTotalParticipants] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -67,7 +67,11 @@ const AdminDashboard = () => {
 
   const updateSetting = async (key, value, setter) => {
     setter(value);
-    await supabase.from('app_settings').update({ value: String(value) }).eq('key', key);
+    const { data, error } = await supabase.from('app_settings').update({ value: String(value) }).eq('key', key).select('key');
+    if (error || data.length === 0) {
+      alert("That change was not saved. Check that you are signed in as an admin.");
+      fetchSettings();
+    }
   };
 
   const handleExportExcel = () => {
@@ -89,7 +93,8 @@ const AdminDashboard = () => {
   const handleWipeData = async () => {
     if (window.confirm("ARE YOU SURE? This wipes all scores.")) {
       const { error } = await supabase.from('quiz_results').delete().not('id', 'eq', 0);
-      if (!error) fetchResults();
+      if (error) alert("The scores were not wiped. Please try again.");
+      else fetchResults();
     }
   };
 
@@ -160,6 +165,7 @@ const AdminDashboard = () => {
           <button onClick={handleExportExcel} className="refresh-btn">📊 EXPORT</button>
           <button onClick={fetchResults} className="refresh-btn">↻ REFRESH</button>
           <button onClick={handleWipeData} className="wipe-btn">🗑 WIPE</button>
+          <button onClick={onExit} className="refresh-btn">SIGN OUT</button>
         </div>
       </div>
 

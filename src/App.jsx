@@ -25,7 +25,10 @@ function App() {
 
   const [lang, setLang] = useState('en'); 
   const [finalScore, setFinalScore] = useState(0);
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
   const [serverHour, setServerHour] = useState(null);
   const [isLoadingTime, setIsLoadingTime] = useState(true);
   const [alreadyParticipated, setAlreadyParticipated] = useState(false);
@@ -106,7 +109,7 @@ function App() {
     localStorage.removeItem('quiz_user'); 
     
     try {
-      await supabase.from('quiz_results').insert([
+      const { error } = await supabase.from('quiz_results').insert([
         { 
           name: user.name, 
           class: user.class, // Added class here
@@ -115,16 +118,27 @@ function App() {
           total_time_ms: totalMs 
         }
       ]);
+      if (error) throw error;
     } catch (err) { 
       console.error("Database Error:", err.message); 
     }
   };
 
-  const handleAdminLogin = () => {
-    const PASS1 = import.meta.env.VITE_ADMIN_PASS_1;
-    const PASS2 = import.meta.env.VITE_ADMIN_PASS_2;
-    if (adminPassword === PASS1 || adminPassword === PASS2) setView('ADMIN_DASHBOARD');
-    else { alert('Access Denied'); setAdminPassword(''); }
+  // The database checks who is an admin (see supabase/security.sql); this only signs in.
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setIsSigningIn(true);
+    setAdminError('');
+    const { error } = await supabase.auth.signInWithPassword({ email: adminEmail.trim(), password: adminPassword });
+    setIsSigningIn(false);
+    setAdminPassword('');
+    if (error) setAdminError(error.status === 400 ? 'Wrong email or password.' : 'Could not sign in. Please try again.');
+    else setView('ADMIN_DASHBOARD');
+  };
+
+  const handleAdminExit = async () => {
+    await supabase.auth.signOut();
+    window.location.assign('/');
   };
 
   return (
@@ -166,16 +180,19 @@ function App() {
         {view === 'RESULT' && <ResultPage score={finalScore} name={user?.name} />}
         {view === 'ADMIN_AUTH' && (
           <div className="admin-auth-overlay fade-in">
-            <div className="glass-panel">
+            <form className="glass-panel" onSubmit={handleAdminLogin}>
               <h2 className="neon-text">Restricted Access</h2>
-              <input type="password" value={adminPassword} autoFocus onChange={(e) => setAdminPassword(e.target.value)} 
-                onKeyPress={(e) => e.key === 'Enter' && handleAdminLogin()} className="admin-input-field" />
-              <button onClick={handleAdminLogin} className="admin-login-btn">Authenticate</button>
-              <button onClick={() => setView('LANDING')} className="back-btn">Exit</button>
-            </div>
+              <input type="email" value={adminEmail} autoFocus required autoComplete="username" placeholder="Admin email" aria-label="Admin email"
+                onChange={(e) => setAdminEmail(e.target.value)} className="admin-input-field" />
+              <input type="password" value={adminPassword} required autoComplete="current-password" placeholder="Password" aria-label="Password"
+                onChange={(e) => setAdminPassword(e.target.value)} className="admin-input-field" />
+              {adminError && <p role="alert">{adminError}</p>}
+              <button type="submit" className="admin-login-btn" disabled={isSigningIn}>{isSigningIn ? 'Signing in...' : 'Authenticate'}</button>
+              <button type="button" onClick={() => setView('LANDING')} className="back-btn">Exit</button>
+            </form>
           </div>
         )}
-        {view === 'ADMIN_DASHBOARD' && <AdminDashboard />}
+        {view === 'ADMIN_DASHBOARD' && <AdminDashboard onExit={handleAdminExit} />}
       </main>
     </div>
   );
