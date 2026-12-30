@@ -1,4 +1,4 @@
-import quiz from '../data/questions.json';
+import { QUIZ_NAME } from '../brand';
 
 const LANES = [0, 1, 2, 3, 4, 5];
 
@@ -12,7 +12,7 @@ const TrackPage = ({ children, overlay }) => (
             d={`M ${470 + lane * 62} 900 V 560 A ${470 + lane * 62} ${470 + lane * 62} 0 0 0 0 ${90 - lane * 62}`} />
         ))}
       </svg>
-      <h1 className="track-title">{quiz.quizTitle}</h1>
+      <h1 className="track-title">{QUIZ_NAME}</h1>
       {overlay}
     </header>
     <main className="panel">

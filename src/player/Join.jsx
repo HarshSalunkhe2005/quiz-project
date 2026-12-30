@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { hasPlayed } from '../lib/results';
+import { api } from '../lib/api';
 
 const CLASSES = ['4th', '5th', '6th', '7th', '8th', '9th', '10th'];
 
-const Join = ({ checkRepeat, onJoin }) => {
+const Join = ({ quizId, onJoin }) => {
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState('');
 
@@ -18,11 +18,13 @@ const Join = ({ checkRepeat, onJoin }) => {
 
     setError('');
     setIsChecking(true);
-    // If the check itself fails, the student still gets to play.
-    const repeat = checkRepeat && await hasPlayed(user).catch(() => false);
-    setIsChecking(false);
-    if (repeat) setError('This Name + Class + School combination has already submitted a score.');
-    else onJoin(user);
+    try {
+      await api('POST', 'player/check', { body: { ...user, quizId } });
+      onJoin(user);
+    } catch (failure) {
+      setError(failure.message);
+      setIsChecking(false);
+    }
   };
 
   return (

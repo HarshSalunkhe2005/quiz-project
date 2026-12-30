@@ -1,0 +1,3 @@
+# The quiz now runs on Vercel. This keeps Netlify from building it.
+[build]
+  ignore = "exit 0"

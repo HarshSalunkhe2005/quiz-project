@@ -1,19 +1,20 @@
-import { useEffect, useState } from 'react';
-import quiz from '../data/questions.json';
+import { useCallback, useEffect, useState } from 'react';
 import TrackPage from '../components/TrackPage';
-import { isDeviceOnIST, serverNow, syncClock, todayIST } from '../lib/clock';
-import { loadSettings, parseSettings } from '../lib/settings';
+import { api, apiUntilAnswered } from '../lib/api';
+import { isDeviceOnIST, serverNow, syncClock } from '../lib/clock';
 import { sprintStatus } from '../lib/schedule';
-import { saveResult } from '../lib/results';
-import { answerQuestion, clearAttempt, isDayLocked, loadAttempt, lockDay, newAttempt, startAttempt, storeAttempt } from '../lib/attempt';
+import { clearToken, createToken, hasPlayedHere, loadToken, markPlayedHere } from '../lib/device';
 import Instructions from './Instructions';
 import Join from './Join';
-import { AlreadyPlayed, Ended, NotStarted, WrongTimezone } from './Notices';
+import { AlreadyPlayed, Ended, NotStarted, NothingPlanned, Problem, WrongTimezone } from './Notices';
 import Quiz from './Quiz';
 import Result from './Result';
 
-/** Decides what a student without an open attempt sees. */
-const Entrance = ({ settings, onJoin }) => {
+/** Turns the server's elapsed time into a start time on this page's own clock. */
+const arrive = (state) => ({ ...state, startedAt: performance.now() - (state.elapsedMs ?? 0) });
+
+/** Decides what a student who has not started sees. */
+const Entrance = ({ quiz, ended, onJoin }) => {
   const [now, setNow] = useState(serverNow);
 
   useEffect(() => {
@@ -21,70 +22,83 @@ const Entrance = ({ settings, onJoin }) => {
     return () => clearInterval(id);
   }, []);
 
+  if (!quiz) return ended ? <Ended /> : <NothingPlanned />;
   if (!isDeviceOnIST()) return <WrongTimezone />;
-  if (settings.antiRefresh && isDayLocked(todayIST())) return <AlreadyPlayed />;
+  if (quiz.onePerDevice && hasPlayedHere(quiz.id)) return <AlreadyPlayed />;
 
-  const status = sprintStatus(settings, now);
-  if (status === 'before') return <NotStarted settings={settings} />;
+  const status = sprintStatus(quiz, now);
   if (status === 'after') return <Ended />;
-  return <Join checkRepeat={settings.doubleGuard} onJoin={onJoin} />;
+  if (status === 'before') return ended ? <Ended next={quiz} /> : <NotStarted quiz={quiz} />;
+  return <Join quizId={quiz.id} onJoin={onJoin} />;
 };
 
 const PlayerApp = () => {
-  const [settings, setSettings] = useState(null);
+  const [info, setInfo] = useState(null);
+  const [player, setPlayer] = useState(null);
   const [attempt, setAttempt] = useState(null);
-  const [saveState, setSaveState] = useState('failed');
+  const [picked, setPicked] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [problem, setProblem] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      const [loaded] = await Promise.all([
-        loadSettings().catch(() => parseSettings([])), // Unreachable database: use the usual hours.
-        syncClock(),
+  const load = useCallback(async () => {
+    setProblem('');
+    try {
+      const token = loadToken();
+      const [loaded, open] = await Promise.all([
+        api('GET', 'quiz'),
+        token && api('GET', 'attempt', { token }).catch((error) => {
+          if (error.status !== 404 && error.status !== 410) throw error;
+          clearToken();
+          return null;
+        }),
       ]);
-      if (!active) return;
-      setAttempt(loadAttempt(todayIST()));
-      setSettings(loaded);
-    };
-    load();
-    return () => { active = false; };
+      syncClock(loaded.now);
+      setAttempt(open ? arrive(open) : null);
+      setInfo(loaded);
+    } catch (error) {
+      setProblem(error.message);
+    }
   }, []);
 
-  const update = (next) => {
-    storeAttempt(next);
-    setAttempt(next);
+  useEffect(() => { load(); }, [load]);
+
+  const show = (state) => {
+    if (state.finished) {
+      clearToken();
+      if (info.quiz) markPlayedHere(info.quiz.id);
+    }
+    setPicked(null);
+    setIsOffline(false);
+    setAttempt(arrive(state));
   };
 
-  const save = async (finished) => {
-    setSaveState('saving');
+  const start = async () => {
+    const token = loadToken() ?? createToken();
+    show(await api('POST', 'attempt', { body: { ...player, quizId: info.quiz.id, token } }));
+  };
+
+  const answer = async (choice) => {
+    if (picked) return;
+    setPicked({ choice });
+    const body = { index: attempt.index, choice, ms: Math.round(performance.now() - attempt.startedAt) };
     try {
-      await saveResult(finished);
-      clearAttempt();
-      setSaveState('saved');
+      show(await apiUntilAnswered('POST', 'attempt/answer', { body, token: loadToken() }, () => setIsOffline(true)));
     } catch (error) {
-      console.error('Saving the score failed:', error.message);
-      setSaveState('failed');
+      clearToken();
+      setProblem(error.message);
     }
   };
 
-  const answer = (option) => {
-    const next = answerQuestion(attempt, quiz.questions, option, Date.now());
-    update(next);
-    if (next.finished) {
-      lockDay(todayIST());
-      save(next);
-    }
-  };
-
-  if (!settings) return <TrackPage><p className="lead" role="status">Loading…</p></TrackPage>;
-  if (attempt?.finished) return <Result attempt={attempt} saveState={saveState} onRetry={() => save(attempt)} />;
-  if (attempt?.startedAt) return <Quiz attempt={attempt} questions={quiz.questions} onAnswer={answer} />;
+  if (attempt?.finished) return <Result {...attempt} />;
+  if (attempt && !problem) return <Quiz attempt={attempt} picked={picked} isOffline={isOffline} onAnswer={answer} />;
 
   return (
     <TrackPage>
-      {attempt
-        ? <Instructions onStart={() => update(startAttempt(attempt, Date.now()))} />
-        : <Entrance settings={settings} onJoin={(user) => update(newAttempt(user, todayIST()))} />}
+      {problem && <Problem message={problem} onRetry={() => { setAttempt(null); setPicked(null); load(); }} />}
+      {!problem && !info && <p className="lead" role="status">Loading…</p>}
+      {!problem && info && (player
+        ? <Instructions onStart={start} onBack={() => setPlayer(null)} />
+        : <Entrance quiz={info.quiz} ended={info.ended} onJoin={setPlayer} />)}
     </TrackPage>
   );
 };

@@ -39,7 +39,7 @@ h2 { font-size: clamp(2.5rem, 5vw, 3.5rem); }
 
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Buttons and fields */
 
@@ -72,7 +72,7 @@ button, input, select { font: inherit; color: inherit; }
 
 label { display: grid; gap: 4px; font-weight: 600; }
 
-input:not([type='checkbox']), select {
+input:not([type='checkbox'], [type='radio']), select, textarea {
   width: 100%;
   min-height: 52px;
   padding: 8px 14px;
@@ -83,7 +83,7 @@ input:not([type='checkbox']), select {
   transition: border-color var(--fast);
 }
 
-input:hover, select:hover, input:focus, select:focus { border-color: var(--ink); }
+input:hover, select:hover, textarea:hover, input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 
 .form { display: grid; gap: 18px; margin-top: 24px; }
 .lead { margin-top: 12px; font-size: 1.25rem; }
@@ -165,6 +165,8 @@ input:hover, select:hover, input:focus, select:focus { border-color: var(--ink);
 .bib-name { padding: 10px 24px 0; font-size: 1.375rem; font-weight: 600; overflow-wrap: anywhere; }
 .signoff { padding-top: 20px; border-top: 2px solid var(--border); color: var(--muted); }
 
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* A question */
 
 .quiz { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; }
@@ -243,8 +245,10 @@ input:hover, select:hover, input:focus, select:focus { border-color: var(--ink);
 }
 
 .option span { flex: none; width: 1ch; color: var(--track); font: 600 2.75rem/1 var(--display); padding-top: 0.14em; transition: color var(--fast); }
-.option:active { border-color: var(--track); background: var(--track); color: #fff; transform: translateY(2px); }
-.option:active span { color: #fff; }
+.option:active, .option.is-picked { border-color: var(--track); background: var(--track); color: #fff; }
+.option:active { transform: translateY(2px); }
+.option:active span, .option.is-picked span { color: #fff; }
+.connection { min-height: 1.6em; margin-top: 16px; font-weight: 600; }
 
 @media (hover: hover) {
   .option:hover { border-color: var(--track); }

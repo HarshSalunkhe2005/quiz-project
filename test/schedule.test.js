@@ -1,33 +1,29 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { istParts } from '../src/lib/clock.js';
-import { formatDate, formatTime, sprintStatus, toTimeValue } from '../src/lib/schedule.js';
+import { fromIST, istParts } from '../src/lib/clock.js';
+import { formatDate, formatTime, nextSunday, sprintStatus } from '../src/lib/schedule.js';
 
 const at = (iso) => Date.parse(`${iso}+05:30`);
-const daily = { start: 660, end: 1020, dateEnabled: false, sprintDate: '' };
-const dated = { ...daily, dateEnabled: true, sprintDate: '2026-12-27' };
+const quiz = { opensAt: '2026-12-27T05:30:00.000Z', closesAt: '2026-12-27T11:30:00.000Z' };
 
-test('uses the Indian date just after midnight', () => {
-  assert.deepEqual(istParts(at('2026-12-27T00:10:00')), { date: '2026-12-27', minutes: 10 });
+test('opens at the start and closes at the end', () => {
+  assert.equal(sprintStatus(quiz, at('2026-12-27T10:59:59')), 'before');
+  assert.equal(sprintStatus(quiz, at('2026-12-27T11:00:00')), 'live');
+  assert.equal(sprintStatus(quiz, at('2026-12-27T16:59:59')), 'live');
+  assert.equal(sprintStatus(quiz, at('2026-12-27T17:00:00')), 'after');
 });
 
-test('opens at the start minute and closes at the end minute', () => {
-  assert.equal(sprintStatus(daily, at('2026-12-27T10:59:59')), 'before');
-  assert.equal(sprintStatus(daily, at('2026-12-27T11:00:00')), 'live');
-  assert.equal(sprintStatus(daily, at('2026-12-27T16:59:59')), 'live');
-  assert.equal(sprintStatus(daily, at('2026-12-27T17:00:00')), 'after');
+test('dates and times are Indian, also just after midnight', () => {
+  assert.deepEqual(istParts(at('2026-12-27T00:10:00')), { date: '2026-12-27', time: '00:10' });
+  assert.equal(Date.parse(fromIST('2026-12-27', '11:00')), Date.parse(quiz.opensAt));
+  assert.equal(formatTime(at('2026-12-27T00:00:00')), '12:00 AM');
+  assert.equal(formatTime(at('2026-12-27T12:30:00')), '12:30 PM');
+  assert.equal(formatTime(at('2026-12-27T14:30:00')), '2:30 PM');
+  assert.equal(formatDate(at('2026-02-22T00:10:00')), 'Sun, Feb 22, 2026');
 });
 
-test('a sprint date limits the window to that day', () => {
-  assert.equal(sprintStatus(dated, at('2026-12-26T12:00:00')), 'before');
-  assert.equal(sprintStatus(dated, at('2026-12-27T12:00:00')), 'live');
-  assert.equal(sprintStatus(dated, at('2026-12-28T12:00:00')), 'after');
-});
-
-test('formats times and dates', () => {
-  assert.equal(formatTime(0), '12:00 AM');
-  assert.equal(formatTime(750), '12:30 PM');
-  assert.equal(formatTime(870), '2:30 PM');
-  assert.equal(toTimeValue(65), '01:05');
-  assert.equal(formatDate('2026-02-22'), 'Feb 22, 2026');
+test('finds the next Sunday', () => {
+  assert.equal(nextSunday(at('2026-12-30T23:00:00')), '2027-01-03');
+  assert.equal(nextSunday(at('2026-12-27T01:00:00')), '2026-12-27');
+  assert.equal(nextSunday(at('2026-12-28T00:10:00')), '2027-01-03');
 });
