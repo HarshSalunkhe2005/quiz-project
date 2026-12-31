@@ -1,5 +1,5 @@
 /** A refusal from the server, with a message that can be shown. Status 0 means there was no answer at all. */
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
